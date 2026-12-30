@@ -2,23 +2,34 @@
 
 *Track your loot, save your coins, and clear your weekly quests.*
 
-Aplikasi web pencatatan keuangan, tabungan, dan checklist aktivitas mingguan bertema **retro cozy pixel** dengan **Google Sheets** sebagai database, **Google Apps Script** sebagai backend, dan **Chart.js** untuk visualisasi data.
+Aplikasi web pencatatan keuangan, tabungan, dan *checklist* aktivitas mingguan bertema **retro cozy pixel** (*border* tajam, *hard shadow*, font **Press Start 2P** & **Space Mono**) dengan **Google Sheets** sebagai basis data, **Google Apps Script** sebagai *backend*, dan **Chart.js** untuk visualisasi data.
 
 ## Fitur Utama
-- **Autentikasi Akun**: Login dan registrasi ID unik langsung dari halaman depan.
-- **Finance (`Finance`)**: Pencatatan pemasukan, pengeluaran, dan tabungan dengan filter hari, bulan, dan tahun.
-- **Diagram Pixel**: Grafik batang (nominal) dan donat (proporsi) dengan border tajam dan *hard shadow*.
-- **Weekly Activity (`Weekly_Activity`)**: Quest mingguan dengan rentang tanggal, checklist status, dan filter bulan/tahun.
-- **Upload Bukti Opsional**: Kompresi gambar otomatis (~100 KB) di browser sebelum disimpan ke Google Drive.
-- **Penghapusan Aman**: Hapus entri Finance/Quest (validasi pemilik data) beserta pemindahan foto terkait ke trash Drive.
+- **Autentikasi Multi-User**: Login dan registrasi akun baru dengan ID unik.
+- **Finance (`Finance`)**: Pencatatan pemasukan, pengeluaran, dan tabungan dengan filter waktu (semua, hari, bulan, tahun) serta jam/tanggal lokal WIB.
+- **Diagram Pixel**: Grafik batang (nominal) dan donat/lingkaran (proporsi) dengan *border* tajam dan *hard shadow*.
+- **Weekly Activity (`Weekly_Activity`)**: Quest mingguan dengan rentang tanggal, *checklist* status, dan filter bulan/tahun.
+- **Upload Bukti Opsional**: Kompresi gambar otomatis (~100 KB) di sisi klien sebelum disimpan ke folder Google Drive (`Loot_And_Log_Photos`).
+- **Penghapusan Aman**: Hapus entri Finance/Quest dengan validasi pemilik data beserta pemindahan foto terkait ke *trash* Drive.
 
-## Skema Google Sheets
-- `Users`: `ID`, `Password`, `Nama`
-- `Finance`: `Tanggal`, `ID_User`, `Jenis`, `Kategori`, `Nominal`, `Catatan`, `Foto_URL`
-- `Weekly_Activity`: `ID_User`, `Hari`, `Aktivitas`, `Status`, `Rentang_Waktu`, `Tanggal_Ref`, `Foto_URL`
+## Preview Aplikasi
 
-## Setup Singkat
-1. Buat Google Spreadsheet baru dan siapkan tab `Users`, `Finance`, serta `Weekly_Activity`.
-2. Buka **Extensions > Apps Script**, lalu salin `src/Config.gs`, `src/Code.gs`, dan `src/Index.html`.
-3. Ganti `SPREADSHEET_ID` di `Config.gs` dengan ID Spreadsheet milikmu.
-4. Klik **Deploy > New deployment > Web app**, lalu izinkan akses Sheets & Drive.
+| Screenshot | Keterangan |
+| :--- | :--- |
+| ![Halaman Login & Registrasi Loot & Log](assets/2026_12_30_04_55_55_screenshot.png) | **Autentikasi (Login & Buat Akun)** — Kartu *retro cozy pixel* dengan tab **LOGIN** dan **BUAT AKUN**, input ID User serta Password, dan tombol **START / LOGIN**. |
+| ![Dashboard Finance Loot & Log](assets/2026_12_30_04_56_53_screenshot.png) | **Tab Finance** — *Topbar* sapaan pengguna dan jam WIB, filter waktu, 4 kartu ringkasan (**Saldo**, **Pemasukan**, **Pengeluaran**, **Tabungan**), form **+ Catat Finance** (dengan *upload* bukti opsional), **Diagram Finance** (Bar & Lingkaran Chart.js), serta daftar **Riwayat**. |
+| ![Tab Weekly Activity Loot & Log](assets/2026_12_30_04_57_07_screenshot.png) | **Tab Weekly Activity** — Form **+ Tambah Weekly Quest** (hari, rentang tanggal mingguan, aktivitas/target, dan foto kegiatan opsional) berdampingan dengan panel **Checklist Weekly Activity** beserta filter periode. |
+
+## Struktur Repository
+```text
+loot-and-log/
+├── src/
+│   ├── Config.gs
+│   ├── Code.gs
+│   └── Index.html
+├── assets/
+│   ├── 2026_12_30_04_55_55_screenshot.png
+│   ├── 2026_12_30_04_56_53_screenshot.png
+│   └── 2026_12_30_04_57_07_screenshot.png
+├── .gitignore
+└── README.md
