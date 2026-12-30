@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #f4eee4;
+      --panel: #fffdf9;
+      --ink: #1e1b18;
+      --mint: #9adbc3;
+      --coral: #f29b88;
+      --lav: #c7b8ea;
+      --butter: #f7dc88;
+      --border: 3px solid #1e1b18;
+      --shadow: 5px 5px 0px #1e1b18;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px;
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(to right, rgba(30,27,24,0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(30,27,24,0.06) 1px, transparent 1px);
+      background-size: 16px 16px;
+      color: var(--ink);
+      font-family: 'Space Mono', monospace;
+      font-size: 13px;
+    }
+    .pixel-font { font-family: 'Press Start 2P', cursive; }
+    .container { max-width: 960px; margin: 0 auto; }
+
+    .topbar {
+      background: var(--panel);
+      border: var(--border);
+      box-shadow: var(--shadow);
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .nav-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tab-btn {
+      background: var(--bg);
+      border: var(--border);
+      box-shadow: 3px 3px 0px var(--ink);
+      padding: 8px 12px;
+      cursor: pointer;
+      font-family: 'Press Start 2P', cursive;
+      font-size: 10px;
+    }
+    .tab-btn.active { background: var(--mint); }
+
+    .card {
+      background: var(--panel);
+      border: var(--border);
+      box-shadow: var(--shadow);
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    .card-title {
+      font-family: 'Press Start 2P', cursive;
+      font-size: 11px;
+      margin: 0 0 14px 0;
+      padding-bottom: 8px;
+      border-bottom: 2px dashed var(--ink);
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+    }
+    .stat {
+      border: var(--border);
+      box-shadow: 3px 3px 0px var(--ink);
+      padding: 12px;
+    }
+    .stat.saldo { background: var(--butter); }
+    .stat.masuk { background: var(--mint); }
+    .stat.keluar { background: var(--coral); }
+    .stat.tabung { background: var(--lav); }
+    .stat-label { font-family: 'Press Start 2P', cursive; font-size: 9px; margin-bottom: 8px; }
+    .stat-val { font-weight: 700; font-size: 16px; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 18px;
+    }
+    label { display: block; font-size: 11px; font-weight: 700; margin-bottom: 5px; }
+    input, select, button {
+      width: 100%;
+      border: var(--border);
+      padding: 10px;
+      font-family: 'Space Mono', monospace;
+      font-size: 13px;
+      background: #fff;
+      color: var(--ink);
+      margin-bottom: 12px;
+    }
+    button.btn {
+      font-family: 'Press Start 2P', cursive;
+      font-size: 10px;
+      box-shadow: 3px 3px 0px var(--ink);
+      cursor: pointer;
+      margin-bottom: 0;
+    }
+    button.btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0px var(--ink); }
+    .btn-mint { background: var(--mint); }
+    .btn-butter { background: var(--butter); }
+
+    .btn-del {
+      width: auto;
+      margin: 0;
+      padding: 6px 10px;
+      background: var(--coral);
+      border: 2px solid var(--ink);
+      box-shadow: 2px 2px 0px var(--ink);
+      font-family: 'Press Start 2P', cursive;
+      font-size: 8px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .btn-del:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0px var(--ink); }
+
+    .auth-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+    .auth-tabs button { flex: 1; margin-bottom: 0; }
+
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .filter-bar select, .filter-bar input { width: auto; margin-bottom: 0; padding: 7px 10px; }
+
+    .chart-wrap {
+      background: var(--bg);
+      border: 2px solid var(--ink);
+      padding: 12px;
+    }
+    .chart-sub {
+      font-family: 'Press Start 2P', cursive;
+      font-size: 9px;
+      margin-bottom: 8px;
+      color: var(--ink);
+    }
+
+    .tx-item {
+      border: 2px solid var(--ink);
+      background: var(--bg);
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .tx-right { display: flex; align-items: center; gap: 10px; }
+    .tx-meta { font-size: 11px; color: #4d463f; margin-top: 3px; }
+    .thumb-img {
+      width: 72px;
+      height: 72px;
+      object-fit: cover;
+      border: 2px solid var(--ink);
+      margin-top: 6px;
+      display: block;
+    }
+    .quest-item {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      border: 2px solid var(--ink);
+      background: var(--bg);
+      padding: 10px;
+      margin-bottom: 8px;
+    }
+    .quest-left { display: flex; align-items: flex-start; gap: 10px; }
+    .quest-item input[type="checkbox"] { width: 18px; height: 18px; margin: 2px 0 0 0; accent-color: #1e1b18; flex-shrink: 0; }
+    .quest-done { text-decoration: line-through; opacity: 0.65; }
+    .hidden { display: none; }
+    .clock-pill {
+      background: var(--butter);
+      border: 2px solid var(--ink);
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .range-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .hint { font-size: 10px; color: #5c544b; margin-top: -8px; margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- LOGIN & REGISTER -->
+  <div id="login-box" class="card" style="max-width:460px; margin:45px auto;">
+    <h2 class="pixel-font" style="text-align:center; font-size:15px; margin-top:0;">LOOT & LOG</h2>
+    <p style="text-align:center; font-size:12px; margin-bottom:16px;">Cozy Ledger & Weekly Quest</p>
+
+    <div class="auth-tabs">
+      <button class="tab-btn active" id="auth-tab-login" onclick="switchAuth('login')">LOGIN</button>
+      <button class="tab-btn" id="auth-tab-reg" onclick="switchAuth('register')">BUAT AKUN</button>
+    </div>
+
+    <div id="form-login">
+      <label>ID USER</label>
+      <input type="text" id="login-id" placeholder="user01">
+      <label>PASSWORD</label>
+      <input type="password" id="login-pass" placeholder="••••">
+      <button class="btn btn-mint" onclick="prosesLogin()">START / LOGIN</button>
+      <p id="login-msg" style="color:#b8292f; font-weight:700; text-align:center; margin-top:10px;"></p>
+    </div>
+
+    <div id="form-register" class="hidden">
+      <label>NAMA PANGGILAN</label>
+      <input type="text" id="reg-nama" placeholder="Contoh: Raya">
+      <label>ID USER BARU (TANPA SPASI)</label>
+      <input type="text" id="reg-id" placeholder="Contoh: raya01">
+      <label>PASSWORD BARU</label>
+      <input type="password" id="reg-pass" placeholder="Minimal 4 karakter">
+      <button class="btn btn-butter" onclick="prosesRegister()">DAFTAR AKUN</button>
+      <p id="reg-msg" style="font-weight:700; text-align:center; margin-top:10px;"></p>
+    </div>
+  </div>
+
+  <!-- APP -->
+  <div id="app-box" class="hidden">
+    <div class="topbar">
+      <div>
+        <div class="pixel-font" style="font-size:12px;" id="welcome-text">HI, PLAYER</div>
+        <div class="clock-pill" id="live-clock" style="margin-top:8px;">Memuat waktu...</div>
+      </div>
+      <div class="nav-tabs">
+        <button class="tab-btn active" id="tab-finance" onclick="switchTab('finance')">FINANCE</button>
+        <button class="tab-btn" id="tab-weekly" onclick="switchTab('weekly')">WEEKLY ACTIVITY</button>
+        <button class="tab-btn" style="background:var(--coral);" onclick="logout()">LOGOUT</button>
+      </div>
+    </div>
+
+    <!-- TAB FINANCE -->
+    <div id="view-finance">
+      <div class="card">
+        <div class="card-title">FILTER WAKTU FINANCE</div>
+        <div class="filter-bar">
+          <select id="filter-mode" onchange="onFilterModeChange()">
+            <option value="all">Semua Waktu</option>
+            <option value="day">Per Hari</option>
+            <option value="month">Per Bulan</option>
+            <option value="year">Per Tahun</option>
+          </select>
+          <input type="date" id="filter-day" class="hidden" onchange="renderFinance()">
+          <input type="month" id="filter-month" class="hidden" onchange="renderFinance()">
+          <input type="number" id="filter-year" class="hidden" placeholder="2026" style="width:110px;" onchange="renderFinance()">
+        </div>
+        <div class="grid-4">
+          <div class="stat saldo"><div class="stat-label">SALDO</div><div class="stat-val" id="val-saldo">Rp0</div></div>
+          <div class="stat masuk"><div class="stat-label">PEMASUKAN</div><div class="stat-val" id="val-masuk">Rp0</div></div>
+          <div class="stat keluar"><div class="stat-label">PENGELUARAN</div><div class="stat-val" id="val-keluar">Rp0</div></div>
+          <div class="stat tabung"><div class="stat-label">TABUNGAN</div><div class="stat-val" id="val-tabung">Rp0</div></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">+ CATAT FINANCE</div>
+          <label>TANGGAL</label>
+          <input type="date" id="tx-tanggal">
+          <label>JENIS</label>
+          <select id="tx-jenis">
+            <option value="Pemasukan">Pemasukan</option>
+            <option value="Pengeluaran">Pengeluaran</option>
+            <option value="Tabungan">Tabungan</option>
+          </select>
+          <label>KATEGORI</label>
+          <input type="text" id="tx-kategori" placeholder="Gaji, Makan, Dana Darurat">
+          <label>NOMINAL (ANGKA)</label>
+          <input type="number" id="tx-nominal" placeholder="50000">
+          <label>CATATAN</label>
+          <input type="text" id="tx-catatan" placeholder="Opsional">
+          <label>FOTO STRUK / BUKTI (OPSIONAL)</label>
+          <input type="file" id="tx-foto" accept="image/*">
+          <div class="hint">Otomatis dikompres ~100 KB sebelum disimpan.</div>
+          <button class="btn btn-mint" id="btn-save-tx" onclick="simpanTransaksi()">SIMPAN TRANSAKSI</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title">DIAGRAM FINANCE</div>
+          <div class="chart-wrap">
+            <div class="chart-sub">BAR (NOMINAL)</div>
+            <canvas id="financeChart"></canvas>
+          </div>
+          <div class="chart-wrap" style="margin-top:16px;">
+            <div class="chart-sub">LINGKARAN (PROPORSI)</div>
+            <canvas id="financePieChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">RIWAYAT (HARI, TANGGAL, BULAN, TAHUN)</div>
+        <div id="tx-list"></div>
+      </div>
+    </div>
+
+    <!-- TAB WEEKLY ACTIVITY -->
+    <div id="view-weekly" class="hidden">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">+ TAMBAH WEEKLY QUEST</div>
+          <label>HARI</label>
+          <select id="wa-hari">
+            <option value="Senin">Senin</option>
+            <option value="Selasa">Selasa</option>
+            <option value="Rabu">Rabu</option>
+            <option value="Kamis">Kamis</option>
+            <option value="Jumat">Jumat</option>
+            <option value="Sabtu">Sabtu</option>
+            <option value="Minggu">Minggu</option>
+          </select>
+          <label>RENTANG TANGGAL MINGGUAN</label>
+          <div class="range-row">
+            <input type="date" id="wa-start" title="Tanggal Mulai">
+            <input type="date" id="wa-end" title="Tanggal Selesai">
+          </div>
+          <label>AKTIVITAS / TARGET</label>
+          <input type="text" id="wa-aktivitas" placeholder="Contoh: Belajar coding & cek tabungan">
+          <label>FOTO KEGIATAN (OPSIONAL)</label>
+          <input type="file" id="wa-foto" accept="image/*">
+          <div class="hint">Otomatis dikompres ~100 KB sebelum disimpan.</div>
+          <button class="btn btn-mint" id="btn-save-wa" onclick="tambahQuest()">SIMPAN QUEST</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title">CHECKLIST WEEKLY ACTIVITY</div>
+          <div class="filter-bar">
+            <select id="wa-filter-mode" onchange="onWaFilterChange()">
+              <option value="all">Semua</option>
+              <option value="month">Per Bulan</option>
+              <option value="year">Per Tahun</option>
+            </select>
+            <input type="month" id="wa-filter-month" class="hidden" onchange="renderWeekly()">
+            <input type="number" id="wa-filter-year" class="hidden" placeholder="2026" style="width:105px;" onchange="renderWeekly()">
+          </div>
+          <div id="wa-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let currentUser = null;
+  let allTransactions = [];
+  let allWeekly = [];
+  let financeChart = null;
+  let financePieChart = null;
+
+  function updateClock() {
+    const now = new Date();
+    const el = document.getElementById('live-clock');
+    if (!el) return;
+    const hari = now.toLocaleDateString('id-ID', { weekday: 'long', timeZone: 'Asia/Jakarta' });
+    const tgl = now.toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' });
+    const jam = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Jakarta' });
+    el.textContent = `${hari}, ${tgl} • ${jam} WIB`;
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  function setDefaultDates() {
+    const today = new Date();
+    const iso = today.toISOString().slice(0, 10);
+    const next6 = new Date(today.getTime() + 6 * 86400000).toISOString().slice(0, 10);
+
+    document.getElementById('tx-tanggal').value = iso;
+    document.getElementById('filter-day').value = iso;
+    document.getElementById('filter-month').value = iso.slice(0, 7);
+    document.getElementById('filter-year').value = iso.slice(0, 4);
+
+    document.getElementById('wa-start').value = iso;
+    document.getElementById('wa-end').value = next6;
+    document.getElementById('wa-filter-month').value = iso.slice(0, 7);
+    document.getElementById('wa-filter-year').value = iso.slice(0, 4);
+  }
+
+  function compressImageToTarget(file, targetBytes = 100 * 1024) {
+    return new Promise((resolve, reject) => {
+      if (!file) return resolve('');
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          let width = img.width;
+          let height = img.height;
+          const maxSide = 1024;
+          if (width > maxSide || height > maxSide) {
+            const ratio = Math.min(maxSide / width, maxSide / height);
+            width = Math.round(width * ratio);
+            height = Math.round(height * ratio);
+          }
+
+          const canvas = document.createElement('canvas');
+          const ctx = canvas.getContext('2d');
+          let quality = 0.82;
+          let dataUrl = '';
+
+          for (let i = 0; i < 6; i++) {
+            canvas.width = width;
+            canvas.height = height;
+            ctx.clearRect(0, 0, width, height);
+            ctx.drawImage(img, 0, 0, width, height);
+            dataUrl = canvas.toDataURL('image/jpeg', quality);
+
+            const approxBytes = Math.round((dataUrl.length * 3) / 4);
+            if (approxBytes <= targetBytes) break;
+
+            quality -= 0.12;
+            if (quality < 0.3) {
+              width = Math.round(width * 0.75);
+              height = Math.round(height * 0.75);
+              quality = 0.6;
+            }
+          }
+          resolve(dataUrl);
+        };
+        img.onerror = reject;
+        img.src = reader.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function switchAuth(mode) {
+    document.getElementById('form-login').classList.toggle('hidden', mode !== 'login');
+    document.getElementById('form-register').classList.toggle('hidden', mode !== 'register');
+    document.getElementById('auth-tab-login').classList.toggle('active', mode === 'login');
+    document.getElementById('auth-tab-reg').classList.toggle('active', mode === 'register');
+    document.getElementById('login-msg').textContent = '';
+    document.getElementById('reg-msg').textContent = '';
+  }
+
+  function prosesRegister() {
+    const nama = document.getElementById('reg-nama').value.trim();
+    const id = document.getElementById('reg-id').value.trim();
+    const pass = document.getElementById('reg-pass').value;
+    const msg = document.getElementById('reg-msg');
+    msg.style.color = '#1e1b18';
+    msg.textContent = 'Membuat akun...';
+
+    google.script.run.withSuccessHandler(res => {
+      if (res.success) {
+        msg.style.color = '#0f6b47';
+        msg.textContent = res.message;
+        document.getElementById('login-id').value = id;
+        document.getElementById('reg-nama').value = '';
+        document.getElementById('reg-id').value = '';
+        document.getElementById('reg-pass').value = '';
+      } else {
+        msg.style.color = '#b8292f';
+        msg.textContent = res.message;
+      }
+    }).registerUser(id, pass, nama);
+  }
+
+  function prosesLogin() {
+    const id = document.getElementById('login-id').value;
+    const pass = document.getElementById('login-pass').value;
+    document.getElementById('login-msg').textContent = 'Memeriksa akun...';
+    google.script.run.withSuccessHandler(res => {
+      if (res.success) {
+        currentUser = res;
+        document.getElementById('login-box').classList.add('hidden');
+        document.getElementById('app-box').classList.remove('hidden');
+        document.getElementById('welcome-text').textContent = 'HI, ' + res.nama.toUpperCase();
+        setDefaultDates();
+        loadFinance();
+        loadWeekly();
+      } else {
+        document.getElementById('login-msg').textContent = res.message;
+      }
+    }).loginUser(id, pass);
+  }
+
+  function switchTab(tab) {
+    document.getElementById('view-finance').classList.toggle('hidden', tab !== 'finance');
+    document.getElementById('view-weekly').classList.toggle('hidden', tab !== 'weekly');
+    document.getElementById('tab-finance').classList.toggle('active', tab === 'finance');
+    document.getElementById('tab-weekly').classList.toggle('active', tab === 'weekly');
+  }
+
+  function onFilterModeChange() {
+    const mode = document.getElementById('filter-mode').value;
+    document.getElementById('filter-day').classList.toggle('hidden', mode !== 'day');
+    document.getElementById('filter-month').classList.toggle('hidden', mode !== 'month');
+    document.getElementById('filter-year').classList.toggle('hidden', mode !== 'year');
+    renderFinance();
+  }
+
+  function loadFinance() {
+    google.script.run.withSuccessHandler(data => {
+      allTransactions = data.riwayat || [];
+      renderFinance();
+    }).getDashboardData(currentUser.id);
+  }
+
+  function renderFinance() {
+    const mode = document.getElementById('filter-mode').value;
+    const dayVal = document.getElementById('filter-day').value;
+    const monthVal = document.getElementById('filter-month').value;
+    const yearVal = String(document.getElementById('filter-year').value || '').trim();
+
+    const filtered = allTransactions.filter(item => {
+      if (mode === 'day') return item.isoDate === dayVal;
+      if (mode === 'month') return item.monthKey === monthVal;
+      if (mode === 'year') return item.yearKey === yearVal;
+      return true;
+    });
+
+    let masuk = 0, keluar = 0, tabung = 0;
+    filtered.forEach(item => {
+      if (item.jenis === 'Pemasukan') masuk += item.nominal;
+      else if (item.jenis === 'Pengeluaran') keluar += item.nominal;
+      else if (item.jenis === 'Tabungan') tabung += item.nominal;
+    });
+
+    const saldo = masuk - keluar;
+    document.getElementById('val-saldo').textContent = 'Rp' + saldo.toLocaleString('id-ID');
+    document.getElementById('val-masuk').textContent = 'Rp' + masuk.toLocaleString('id-ID');
+    document.getElementById('val-keluar').textContent = 'Rp' + keluar.toLocaleString('id-ID');
+    document.getElementById('val-tabung').textContent = 'Rp' + tabung.toLocaleString('id-ID');
+
+    Chart.defaults.font.family = "'Press Start 2P', cursive";
+    Chart.defaults.color = '#1e1b18';
+
+    const commonTooltip = {
+      backgroundColor: '#fffdf9',
+      titleColor: '#1e1b18',
+      bodyColor: '#1e1b18',
+      borderColor: '#1e1b18',
+      borderWidth: 3,
+      cornerRadius: 0,
+      displayColors: true,
+      titleFont: { family: "'Press Start 2P'", size: 8 },
+      bodyFont: { family: "'Space Mono'", size: 12 },
+      callbacks: {
+        label: ctx => {
+          const val = Number(ctx.parsed.y ?? ctx.parsed ?? 0);
+          return ` Rp${val.toLocaleString('id-ID')}`;
+        }
+      }
+    };
+
+    const ctxBar = document.getElementById('financeChart').getContext('2d');
+    if (financeChart) financeChart.destroy();
+    financeChart = new Chart(ctxBar, {
+      type: 'bar',
+      data: {
+        labels: ['MASUK', 'KELUAR', 'TABUNG'],
+        datasets: [{
+          data: [masuk, keluar, tabung],
+          backgroundColor: ['#9adbc3', '#f29b88', '#c7b8ea'],
+          borderColor: '#1e1b18',
+          borderWidth: 3
+        }]
+      },
+      options: {
+        responsive: true,
+        animation: false,
+        plugins: { legend: { display: false }, tooltip: commonTooltip },
+        scales: {
+          y: {
+            beginAtZero: true,
+            ticks: { font: { family: "'Press Start 2P'", size: 8 }, callback: v => Number(v).toLocaleString('id-ID') },
+            grid: { color: 'rgba(30,27,24,0.18)', borderDash: [4, 4] }
+          },
+          x: {
+            ticks: { font: { family: "'Press Start 2P'", size: 8 } },
+            grid: { display: false }
+          }
+        }
+      }
+    });
+
+    const ctxPie = document.getElementById('financePieChart').getContext('2d');
+    if (financePieChart) financePieChart.destroy();
+    const totalPie = masuk + keluar + tabung;
+    financePieChart = new Chart(ctxPie, {
+      type: 'doughnut',
+      data: {
+        labels: ['MASUK', 'KELUAR', 'TABUNG'],
+        datasets: [{
+          data: totalPie > 0 ? [masuk, keluar, tabung] : [0, 0, 0],
+          backgroundColor: ['#9adbc3', '#f29b88', '#c7b8ea'],
+          borderColor: '#1e1b18',
+          borderWidth: 3,
+          hoverOffset: 4
+        }]
+      },
+      options: {
+        responsive: true,
+        cutout: '52%',
+        animation: false,
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: { boxWidth: 14, boxHeight: 14, padding: 12, font: { family: "'Press Start 2P'", size: 8 } }
+          },
+          tooltip: commonTooltip
+        }
+      }
+    });
+
+    const listEl = document.getElementById('tx-list');
+    if (!filtered.length) {
+      listEl.innerHTML = '<p style="font-size:12px; color:#555;">Belum ada transaksi pada rentang waktu ini.</p>';
+      return;
+    }
+    listEl.innerHTML = filtered.map(item => `
+      <div class="tx-item">
+        <div>
+          <strong>[${item.jenis}] ${item.kategori}</strong>
+          <div class="tx-meta">${item.waktuLabel}${item.catatan ? ' • ' + item.catatan : ''}</div>
+          ${item.fotoUrl ? `<a href="${item.fotoUrl}" target="_blank"><img src="${item.fotoUrl}" class="thumb-img" alt="Bukti transaksi"></a>` : ''}
+        </div>
+        <div class="tx-right">
+          <div style="font-weight:700;">Rp${item.nominal.toLocaleString('id-ID')}</div>
+          <button class="btn-del" onclick="hapusTransaksi(${item.row})">HAPUS</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function hapusTransaksi(row) {
+    if (!confirm('Hapus transaksi ini?')) return;
+    google.script.run.withSuccessHandler(res => {
+      if (res && res.success) loadFinance();
+      else alert((res && res.message) || 'Gagal menghapus transaksi.');
+    }).deleteTransaksi(currentUser.id, row);
+  }
+
+  async function simpanTransaksi() {
+    const tgl = document.getElementById('tx-tanggal').value;
+    const jenis = document.getElementById('tx-jenis').value;
+    const kat = document.getElementById('tx-kategori').value.trim();
+    const nom = document.getElementById('tx-nominal').value;
+    const cat = document.getElementById('tx-catatan').value.trim();
+    const fotoInput = document.getElementById('tx-foto');
+    if (!kat || !nom) return alert('Isi kategori dan nominal dulu!');
+
+    const btn = document.getElementById('btn-save-tx');
+    btn.disabled = true;
+    btn.textContent = 'MENYIMPAN...';
+
+    try {
+      const photoData = fotoInput.files[0] ? await compressImageToTarget(fotoInput.files[0], 100 * 1024) : '';
+      google.script.run.withSuccessHandler(() => {
+        document.getElementById('tx-kategori').value = '';
+        document.getElementById('tx-nominal').value = '';
+        document.getElementById('tx-catatan').value = '';
+        fotoInput.value = '';
+        btn.disabled = false;
+        btn.textContent = 'SIMPAN TRANSAKSI';
+        loadFinance();
+      }).withFailureHandler(() => {
+        btn.disabled = false;
+        btn.textContent = 'SIMPAN TRANSAKSI';
+        alert('Gagal menyimpan transaksi.');
+      }).tambahTransaksi(currentUser.id, jenis, kat, nom, cat, tgl, photoData);
+    } catch (e) {
+      btn.disabled = false;
+      btn.textContent = 'SIMPAN TRANSAKSI';
+      alert('Gagal memproses foto.');
+    }
+  }
+
+  function formatTglPendek(iso) {
+    if (!iso) return '';
+    const d = new Date(iso + 'T12:00:00');
+    if (isNaN(d.getTime())) return iso;
+    return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+  }
+
+  function onWaFilterChange() {
+    const mode = document.getElementById('wa-filter-mode').value;
+    document.getElementById('wa-filter-month').classList.toggle('hidden', mode !== 'month');
+    document.getElementById('wa-filter-year').classList.toggle('hidden', mode !== 'year');
+    renderWeekly();
+  }
+
+  function loadWeekly() {
+    google.script.run.withSuccessHandler(items => {
+      allWeekly = items || [];
+      renderWeekly();
+    }).getWeeklyActivity(currentUser.id);
+  }
+
+  function renderWeekly() {
+    const mode = document.getElementById('wa-filter-mode').value;
+    const monthVal = document.getElementById('wa-filter-month').value;
+    const yearVal = String(document.getElementById('wa-filter-year').value || '').trim();
+
+    const filtered = allWeekly.filter(it => {
+      if (mode === 'month') return it.monthKey === monthVal;
+      if (mode === 'year') return it.yearKey === yearVal;
+      return true;
+    });
+
+    const box = document.getElementById('wa-list');
+    if (!filtered.length) {
+      box.innerHTML = '<p style="font-size:12px; color:#555;">Belum ada quest pada periode ini.</p>';
+      return;
+    }
+    box.innerHTML = filtered.map(it => `
+      <div class="quest-item">
+        <label class="quest-left" style="margin:0; cursor:pointer; flex:1;">
+          <input type="checkbox" ${it.status ? 'checked' : ''} onchange="toggleQuest(${it.row}, this.checked)">
+          <div>
+            <span class="${it.status ? 'quest-done' : ''}"><strong>[${it.hari}]</strong> ${it.aktivitas}</span>
+            ${it.rentang ? `<div class="tx-meta">📅 ${it.rentang}</div>` : ''}
+            ${it.fotoUrl ? `<a href="${it.fotoUrl}" target="_blank"><img src="${it.fotoUrl}" class="thumb-img" alt="Foto kegiatan"></a>` : ''}
+          </div>
+        </label>
+        <button class="btn-del" onclick="hapusQuest(${it.row})">HAPUS</button>
+      </div>
+    `).join('');
+  }
+
+  function hapusQuest(row) {
+    if (!confirm('Hapus quest ini?')) return;
+    google.script.run.withSuccessHandler(res => {
+      if (res && res.success) loadWeekly();
+      else alert((res && res.message) || 'Gagal menghapus quest.');
+    }).deleteWeeklyActivity(currentUser.id, row);
+  }
+
+  async function tambahQuest() {
+    const hari = document.getElementById('wa-hari').value;
+    const act = document.getElementById('wa-aktivitas').value.trim();
+    const start = document.getElementById('wa-start').value;
+    const end = document.getElementById('wa-end').value;
+    const fotoInput = document.getElementById('wa-foto');
+    if (!act) return alert('Isi aktivitasnya dulu!');
+
+    const rentang = (start && end)
+      ? `${formatTglPendek(start)} – ${formatTglPendek(end)}`
+      : (start ? formatTglPendek(start) : '');
+
+    const btn = document.getElementById('btn-save-wa');
+    btn.disabled = true;
+    btn.textContent = 'MENYIMPAN...';
+
+    try {
+      const photoData = fotoInput.files[0] ? await compressImageToTarget(fotoInput.files[0], 100 * 1024) : '';
+      google.script.run.withSuccessHandler(() => {
+        document.getElementById('wa-aktivitas').value = '';
+        fotoInput.value = '';
+        btn.disabled = false;
+        btn.textContent = 'SIMPAN QUEST';
+        loadWeekly();
+      }).withFailureHandler(() => {
+        btn.disabled = false;
+        btn.textContent = 'SIMPAN QUEST';
+        alert('Gagal menyimpan quest.');
+      }).addWeeklyActivity(currentUser.id, hari, act, rentang, start, photoData);
+    } catch (e) {
+      btn.disabled = false;
+      btn.textContent = 'SIMPAN QUEST';
+      alert('Gagal memproses foto.');
+    }
+  }
+
+  function toggleQuest(row, checked) {
+    google.script.run.withSuccessHandler(loadWeekly).toggleWeeklyActivity(row, checked);
+  }
+
+  function logout() {
+    currentUser = null;
+    document.getElementById('app-box').classList.add('hidden');
+    document.getElementById('login-box').classList.remove('hidden');
+    document.getElementById('login-msg').textContent = '';
+  }
+</script>
+</body>
+</html>
