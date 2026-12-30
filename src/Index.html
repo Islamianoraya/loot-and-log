@@ -2,6 +2,11 @@
 <html>
 <head>
   <base target="_top">
+  <meta name="theme-color" content="#f4eee4">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Loot & Log">
+  <link rel="icon" type="image/jpeg" href="<?= CONFIG.ICON_URL ?>">
+  <link rel="apple-touch-icon" href="<?= CONFIG.ICON_URL ?>">
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
@@ -166,14 +171,17 @@
     }
     .tx-right { display: flex; align-items: center; gap: 10px; }
     .tx-meta { font-size: 11px; color: #4d463f; margin-top: 3px; }
+    .thumb-wrap { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-top: 6px; }
     .thumb-img {
-      width: 72px;
-      height: 72px;
+      width: 84px;
+      height: 84px;
       object-fit: cover;
       border: 2px solid var(--ink);
-      margin-top: 6px;
+      background: #fff;
       display: block;
+      cursor: pointer;
     }
+    .thumb-label { font-size: 10px; font-weight: 700; color: #4d463f; }
     .quest-item {
       display: flex;
       align-items: flex-start;
@@ -197,6 +205,33 @@
     }
     .range-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .hint { font-size: 10px; color: #5c544b; margin-top: -8px; margin-bottom: 10px; }
+
+    #img-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(30, 27, 24, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 9999;
+    }
+    #img-modal.open { display: flex; }
+    .img-modal-box {
+      background: var(--panel);
+      border: var(--border);
+      box-shadow: var(--shadow);
+      padding: 12px;
+      max-width: 92vw;
+      max-height: 90vh;
+    }
+    #img-modal-src {
+      max-width: 100%;
+      max-height: 74vh;
+      display: block;
+      border: 2px solid var(--ink);
+      background: #fff;
+    }
   </style>
 </head>
 <body>
@@ -217,7 +252,7 @@
       <input type="text" id="login-id" placeholder="user01">
       <label>PASSWORD</label>
       <input type="password" id="login-pass" placeholder="••••">
-      <button class="btn btn-mint" onclick="prosesLogin()">START / LOGIN</button>
+      <button class="btn btn-mint" id="btn-login" onclick="prosesLogin()">START / LOGIN</button>
       <p id="login-msg" style="color:#b8292f; font-weight:700; text-align:center; margin-top:10px;"></p>
     </div>
 
@@ -228,7 +263,7 @@
       <input type="text" id="reg-id" placeholder="Contoh: raya01">
       <label>PASSWORD BARU</label>
       <input type="password" id="reg-pass" placeholder="Minimal 4 karakter">
-      <button class="btn btn-butter" onclick="prosesRegister()">DAFTAR AKUN</button>
+      <button class="btn btn-butter" id="btn-register" onclick="prosesRegister()">DAFTAR AKUN</button>
       <p id="reg-msg" style="font-weight:700; text-align:center; margin-top:10px;"></p>
     </div>
   </div>
@@ -289,7 +324,7 @@
           <input type="text" id="tx-catatan" placeholder="Opsional">
           <label>FOTO STRUK / BUKTI (OPSIONAL)</label>
           <input type="file" id="tx-foto" accept="image/*">
-          <div class="hint">Otomatis dikompres ~100 KB sebelum disimpan.</div>
+          <div class="hint">Otomatis dikompres ~100 KB sebelum disimpan (fallback otomatis jika gagal).</div>
           <button class="btn btn-mint" id="btn-save-tx" onclick="simpanTransaksi()">SIMPAN TRANSAKSI</button>
         </div>
 
@@ -336,7 +371,7 @@
           <input type="text" id="wa-aktivitas" placeholder="Contoh: Belajar coding & cek tabungan">
           <label>FOTO KEGIATAN (OPSIONAL)</label>
           <input type="file" id="wa-foto" accept="image/*">
-          <div class="hint">Otomatis dikompres ~100 KB sebelum disimpan.</div>
+          <div class="hint">Otomatis dikompres ~100 KB sebelum disimpan (fallback otomatis jika gagal).</div>
           <button class="btn btn-mint" id="btn-save-wa" onclick="tambahQuest()">SIMPAN QUEST</button>
         </div>
 
@@ -355,6 +390,14 @@
         </div>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- MODAL INTIP FOTO -->
+<div id="img-modal" onclick="closeImgModal()">
+  <div class="img-modal-box" onclick="event.stopPropagation()">
+    <img id="img-modal-src" src="" alt="Preview bukti">
+    <button class="btn btn-butter" style="margin-top:10px;" onclick="closeImgModal()">TUTUP</button>
   </div>
 </div>
 
@@ -393,52 +436,126 @@
     document.getElementById('wa-filter-year').value = iso.slice(0, 4);
   }
 
-  function compressImageToTarget(file, targetBytes = 100 * 1024) {
-    return new Promise((resolve, reject) => {
-      if (!file) return resolve('');
-      const reader = new FileReader();
-      reader.onload = () => {
-        const img = new Image();
-        img.onload = () => {
-          let width = img.width;
-          let height = img.height;
-          const maxSide = 1024;
-          if (width > maxSide || height > maxSide) {
-            const ratio = Math.min(maxSide / width, maxSide / height);
-            width = Math.round(width * ratio);
-            height = Math.round(height * ratio);
+  function extractImgId(url) {
+    if (!url) return '';
+    const m = String(url).match(/[?&](?:img|id)=([a-zA-Z0-9_-]+)/) || String(url).match(/\/d\/([a-zA-Z0-9_-]+)/);
+    return m ? m[1] : '';
+  }
+
+  async function hydrateDriveImages() {
+    const imgs = document.querySelectorAll('img[data-drive-url]');
+    for (const img of imgs) {
+      if (img.dataset.loaded === '1') continue;
+      const rawUrl = img.dataset.driveUrl;
+      const fileId = extractImgId(rawUrl);
+
+      if (!fileId) {
+        img.src = rawUrl;
+        img.dataset.loaded = '1';
+        continue;
+      }
+
+      img.src = `https://drive.google.com/thumbnail?id=${fileId}&sz=w600`;
+      img.onerror = async () => {
+        img.onerror = null;
+        const execBase = rawUrl.split('?')[0];
+        if (!execBase.includes('/exec')) return;
+        try {
+          const res = await fetch(`${execBase}?img=${encodeURIComponent(fileId)}`);
+          const json = await res.json();
+          if (json && json.ok && json.dataUrl) {
+            img.src = json.dataUrl;
           }
-
-          const canvas = document.createElement('canvas');
-          const ctx = canvas.getContext('2d');
-          let quality = 0.82;
-          let dataUrl = '';
-
-          for (let i = 0; i < 6; i++) {
-            canvas.width = width;
-            canvas.height = height;
-            ctx.clearRect(0, 0, width, height);
-            ctx.drawImage(img, 0, 0, width, height);
-            dataUrl = canvas.toDataURL('image/jpeg', quality);
-
-            const approxBytes = Math.round((dataUrl.length * 3) / 4);
-            if (approxBytes <= targetBytes) break;
-
-            quality -= 0.12;
-            if (quality < 0.3) {
-              width = Math.round(width * 0.75);
-              height = Math.round(height * 0.75);
-              quality = 0.6;
-            }
-          }
-          resolve(dataUrl);
-        };
-        img.onerror = reject;
-        img.src = reader.result;
+        } catch (_) {}
       };
-      reader.onerror = reject;
+      img.dataset.loaded = '1';
+    }
+  }
+
+  function openImgModal(src) {
+    if (!src) return;
+    const modal = document.getElementById('img-modal');
+    document.getElementById('img-modal-src').src = src;
+    modal.classList.add('open');
+  }
+
+  function closeImgModal() {
+    document.getElementById('img-modal').classList.remove('open');
+  }
+
+  function readFileAsDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onerror = () => reject(new Error('Gagal membaca file gambar.'));
       reader.readAsDataURL(file);
     });
+  }
+
+  function encodeCanvasToTarget(source, origW, origH, targetBytes) {
+    let width = origW;
+    let height = origH;
+    const maxSide = 1024;
+    if (width > maxSide || height > maxSide) {
+      const ratio = Math.min(maxSide / width, maxSide / height);
+      width = Math.max(1, Math.round(width * ratio));
+      height = Math.max(1, Math.round(height * ratio));
+    }
+
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    let quality = 0.82;
+    let dataUrl = '';
+
+    for (let i = 0; i < 6; i++) {
+      canvas.width = width;
+      canvas.height = height;
+      ctx.clearRect(0, 0, width, height);
+      ctx.drawImage(source, 0, 0, width, height);
+      dataUrl = canvas.toDataURL('image/jpeg', quality);
+
+      const approxBytes = Math.round((dataUrl.length * 3) / 4);
+      if (approxBytes <= targetBytes) break;
+
+      quality -= 0.12;
+      if (quality < 0.3) {
+        width = Math.max(1, Math.round(width * 0.75));
+        height = Math.max(1, Math.round(height * 0.75));
+        quality = 0.6;
+      }
+    }
+    return dataUrl;
+  }
+
+  async function preparePhotoForUpload(file, targetBytes = 100 * 1024) {
+    if (!file) return '';
+
+    if (typeof createImageBitmap === 'function') {
+      try {
+        const bitmap = await createImageBitmap(file);
+        const out = encodeCanvasToTarget(bitmap, bitmap.width, bitmap.height, targetBytes);
+        if (typeof bitmap.close === 'function') bitmap.close();
+        if (out && out.startsWith('data:image/')) return out;
+      } catch (e) {}
+    }
+
+    try {
+      const rawUrl = await readFileAsDataUrl(file);
+      const img = await new Promise((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error('Format gambar tidak bisa didekode browser.'));
+        el.src = rawUrl;
+      });
+      const compressed = encodeCanvasToTarget(img, img.naturalWidth || img.width, img.naturalHeight || img.height, targetBytes);
+      if (compressed && compressed.startsWith('data:image/')) return compressed;
+    } catch (e) {}
+
+    const fallbackUrl = await readFileAsDataUrl(file);
+    if (fallbackUrl.startsWith('data:image/') && fallbackUrl.length <= 2 * 1024 * 1024) {
+      return fallbackUrl;
+    }
+    throw new Error('Gambar terlalu besar atau format tidak didukung.');
   }
 
   function switchAuth(mode) {
@@ -455,41 +572,73 @@
     const id = document.getElementById('reg-id').value.trim();
     const pass = document.getElementById('reg-pass').value;
     const msg = document.getElementById('reg-msg');
+    const btn = document.getElementById('btn-register');
+
     msg.style.color = '#1e1b18';
     msg.textContent = 'Membuat akun...';
+    if (btn) btn.disabled = true;
 
-    google.script.run.withSuccessHandler(res => {
-      if (res.success) {
-        msg.style.color = '#0f6b47';
-        msg.textContent = res.message;
-        document.getElementById('login-id').value = id;
-        document.getElementById('reg-nama').value = '';
-        document.getElementById('reg-id').value = '';
-        document.getElementById('reg-pass').value = '';
-      } else {
+    google.script.run
+      .withSuccessHandler(res => {
+        if (btn) btn.disabled = false;
+        if (res && res.success) {
+          msg.style.color = '#0f6b47';
+          msg.textContent = res.message;
+          document.getElementById('login-id').value = id;
+          document.getElementById('reg-nama').value = '';
+          document.getElementById('reg-id').value = '';
+          document.getElementById('reg-pass').value = '';
+        } else {
+          msg.style.color = '#b8292f';
+          msg.textContent = (res && res.message) || 'Gagal membuat akun.';
+        }
+      })
+      .withFailureHandler(err => {
+        if (btn) btn.disabled = false;
         msg.style.color = '#b8292f';
-        msg.textContent = res.message;
-      }
-    }).registerUser(id, pass, nama);
+        msg.textContent = 'Error: ' + ((err && (err.message || err.toString())) || 'Gagal menghubungi server.');
+      })
+      .registerUser(id, pass, nama);
   }
 
   function prosesLogin() {
-    const id = document.getElementById('login-id').value;
+    const id = document.getElementById('login-id').value.trim();
     const pass = document.getElementById('login-pass').value;
-    document.getElementById('login-msg').textContent = 'Memeriksa akun...';
-    google.script.run.withSuccessHandler(res => {
-      if (res.success) {
-        currentUser = res;
-        document.getElementById('login-box').classList.add('hidden');
-        document.getElementById('app-box').classList.remove('hidden');
-        document.getElementById('welcome-text').textContent = 'HI, ' + res.nama.toUpperCase();
-        setDefaultDates();
-        loadFinance();
-        loadWeekly();
-      } else {
-        document.getElementById('login-msg').textContent = res.message;
-      }
-    }).loginUser(id, pass);
+    const msg = document.getElementById('login-msg');
+    const btn = document.getElementById('btn-login');
+
+    if (!id || !pass) {
+      msg.style.color = '#b8292f';
+      msg.textContent = 'Isi ID User dan Password dulu!';
+      return;
+    }
+
+    msg.style.color = '#1e1b18';
+    msg.textContent = 'Memeriksa akun...';
+    if (btn) btn.disabled = true;
+
+    google.script.run
+      .withSuccessHandler(res => {
+        if (btn) btn.disabled = false;
+        if (res && res.success) {
+          currentUser = res;
+          document.getElementById('login-box').classList.add('hidden');
+          document.getElementById('app-box').classList.remove('hidden');
+          document.getElementById('welcome-text').textContent = 'HI, ' + String(res.nama || '').toUpperCase();
+          setDefaultDates();
+          loadFinance();
+          loadWeekly();
+        } else {
+          msg.style.color = '#b8292f';
+          msg.textContent = (res && res.message) || 'Login gagal!';
+        }
+      })
+      .withFailureHandler(err => {
+        if (btn) btn.disabled = false;
+        msg.style.color = '#b8292f';
+        msg.textContent = 'Error: ' + ((err && (err.message || err.toString())) || 'Gagal menghubungi server.');
+      })
+      .loginUser(id, pass);
   }
 
   function switchTab(tab) {
@@ -508,10 +657,16 @@
   }
 
   function loadFinance() {
-    google.script.run.withSuccessHandler(data => {
-      allTransactions = data.riwayat || [];
-      renderFinance();
-    }).getDashboardData(currentUser.id);
+    google.script.run
+      .withSuccessHandler(data => {
+        allTransactions = (data && data.riwayat) || [];
+        renderFinance();
+      })
+      .withFailureHandler(() => {
+        allTransactions = [];
+        renderFinance();
+      })
+      .getDashboardData(currentUser.id);
   }
 
   function renderFinance() {
@@ -631,7 +786,12 @@
         <div>
           <strong>[${item.jenis}] ${item.kategori}</strong>
           <div class="tx-meta">${item.waktuLabel}${item.catatan ? ' • ' + item.catatan : ''}</div>
-          ${item.fotoUrl ? `<a href="${item.fotoUrl}" target="_blank"><img src="${item.fotoUrl}" class="thumb-img" alt="Bukti transaksi"></a>` : ''}
+          ${item.fotoUrl ? `
+            <div class="thumb-wrap">
+              <img data-drive-url="${item.fotoUrl}" class="thumb-img" alt="Bukti transaksi" onclick="openImgModal(this.src)">
+              <span class="thumb-label">Klik untuk intip</span>
+            </div>
+          ` : ''}
         </div>
         <div class="tx-right">
           <div style="font-weight:700;">Rp${item.nominal.toLocaleString('id-ID')}</div>
@@ -639,6 +799,8 @@
         </div>
       </div>
     `).join('');
+
+    hydrateDriveImages();
   }
 
   function hapusTransaksi(row) {
@@ -662,9 +824,22 @@
     btn.disabled = true;
     btn.textContent = 'MENYIMPAN...';
 
-    try {
-      const photoData = fotoInput.files[0] ? await compressImageToTarget(fotoInput.files[0], 100 * 1024) : '';
-      google.script.run.withSuccessHandler(() => {
+    let photoData = '';
+    if (fotoInput.files && fotoInput.files[0]) {
+      try {
+        photoData = await preparePhotoForUpload(fotoInput.files[0], 100 * 1024);
+      } catch (e) {
+        const lanjut = confirm('Foto gagal diproses (' + (e && e.message ? e.message : e) + '). Simpan transaksi tanpa foto?');
+        if (!lanjut) {
+          btn.disabled = false;
+          btn.textContent = 'SIMPAN TRANSAKSI';
+          return;
+        }
+      }
+    }
+
+    google.script.run
+      .withSuccessHandler(() => {
         document.getElementById('tx-kategori').value = '';
         document.getElementById('tx-nominal').value = '';
         document.getElementById('tx-catatan').value = '';
@@ -672,16 +847,14 @@
         btn.disabled = false;
         btn.textContent = 'SIMPAN TRANSAKSI';
         loadFinance();
-      }).withFailureHandler(() => {
+      })
+      .withFailureHandler(err => {
         btn.disabled = false;
         btn.textContent = 'SIMPAN TRANSAKSI';
-        alert('Gagal menyimpan transaksi.');
-      }).tambahTransaksi(currentUser.id, jenis, kat, nom, cat, tgl, photoData);
-    } catch (e) {
-      btn.disabled = false;
-      btn.textContent = 'SIMPAN TRANSAKSI';
-      alert('Gagal memproses foto.');
-    }
+        const detail = (err && (err.message || err.toString())) || 'Error tidak diketahui';
+        alert('Gagal menyimpan transaksi: ' + detail);
+      })
+      .tambahTransaksi(currentUser.id, jenis, kat, nom, cat, tgl, photoData);
   }
 
   function formatTglPendek(iso) {
@@ -699,10 +872,16 @@
   }
 
   function loadWeekly() {
-    google.script.run.withSuccessHandler(items => {
-      allWeekly = items || [];
-      renderWeekly();
-    }).getWeeklyActivity(currentUser.id);
+    google.script.run
+      .withSuccessHandler(items => {
+        allWeekly = items || [];
+        renderWeekly();
+      })
+      .withFailureHandler(() => {
+        allWeekly = [];
+        renderWeekly();
+      })
+      .getWeeklyActivity(currentUser.id);
   }
 
   function renderWeekly() {
@@ -728,12 +907,19 @@
           <div>
             <span class="${it.status ? 'quest-done' : ''}"><strong>[${it.hari}]</strong> ${it.aktivitas}</span>
             ${it.rentang ? `<div class="tx-meta">📅 ${it.rentang}</div>` : ''}
-            ${it.fotoUrl ? `<a href="${it.fotoUrl}" target="_blank"><img src="${it.fotoUrl}" class="thumb-img" alt="Foto kegiatan"></a>` : ''}
+            ${it.fotoUrl ? `
+              <div class="thumb-wrap">
+                <img data-drive-url="${it.fotoUrl}" class="thumb-img" alt="Foto kegiatan" onclick="openImgModal(this.src)">
+                <span class="thumb-label">Klik untuk intip</span>
+              </div>
+            ` : ''}
           </div>
         </label>
         <button class="btn-del" onclick="hapusQuest(${it.row})">HAPUS</button>
       </div>
     `).join('');
+
+    hydrateDriveImages();
   }
 
   function hapusQuest(row) {
@@ -760,24 +946,35 @@
     btn.disabled = true;
     btn.textContent = 'MENYIMPAN...';
 
-    try {
-      const photoData = fotoInput.files[0] ? await compressImageToTarget(fotoInput.files[0], 100 * 1024) : '';
-      google.script.run.withSuccessHandler(() => {
+    let photoData = '';
+    if (fotoInput.files && fotoInput.files[0]) {
+      try {
+        photoData = await preparePhotoForUpload(fotoInput.files[0], 100 * 1024);
+      } catch (e) {
+        const lanjut = confirm('Foto gagal diproses (' + (e && e.message ? e.message : e) + '). Simpan quest tanpa foto?');
+        if (!lanjut) {
+          btn.disabled = false;
+          btn.textContent = 'SIMPAN QUEST';
+          return;
+        }
+      }
+    }
+
+    google.script.run
+      .withSuccessHandler(() => {
         document.getElementById('wa-aktivitas').value = '';
         fotoInput.value = '';
         btn.disabled = false;
         btn.textContent = 'SIMPAN QUEST';
         loadWeekly();
-      }).withFailureHandler(() => {
+      })
+      .withFailureHandler(err => {
         btn.disabled = false;
         btn.textContent = 'SIMPAN QUEST';
-        alert('Gagal menyimpan quest.');
-      }).addWeeklyActivity(currentUser.id, hari, act, rentang, start, photoData);
-    } catch (e) {
-      btn.disabled = false;
-      btn.textContent = 'SIMPAN QUEST';
-      alert('Gagal memproses foto.');
-    }
+        const detail = (err && (err.message || err.toString())) || 'Error tidak diketahui';
+        alert('Gagal menyimpan quest: ' + detail);
+      })
+      .addWeeklyActivity(currentUser.id, hari, act, rentang, start, photoData);
   }
 
   function toggleQuest(row, checked) {
